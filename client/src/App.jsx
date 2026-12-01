@@ -1,292 +1,175 @@
-import { useState, useEffect } from 'react'
-import ChatWindow from './components/Chat/ChatWindow.jsx'
-import Sidebar from './components/Sidebar/Sidebar.jsx'
-import Layout from './components/Layout/Layout.jsx'
-import FirebaseLoginPage from './pages/FirebaseLoginPage.jsx'
-import {
-  sendMessage,
-  getConversations,
-  createConversation as createConversationAPI,
-  getConversationMessages,
-  deleteConversation as deleteConversationAPI,
-} from './services/api.js'
+import { Menu, Moon, Plus, Sun } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Composer } from './components/Composer.jsx';
+import { EmptyState } from './components/EmptyState.jsx';
+import { IconButton } from './components/IconButton.jsx';
+import { Message } from './components/Message.jsx';
+import { Sidebar } from './components/Sidebar.jsx';
+import { useChat } from './hooks/useChat.js';
+import { useTheme } from './hooks/useTheme.js';
+import { getHealth } from './lib/api.js';
 
-function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
-  const [user, setUser] = useState(null)
-  const [conversations, setConversations] = useState([])
-  const [activeConversationId, setActiveConversationId] = useState(null)
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
-  const [isLoading, setIsLoading] = useState(true)
-  const [isTyping, setIsTyping] = useState(false)
-  const [deletingConversationId, setDeletingConversationId] = useState(null)
-  const [error, setError] = useState(null)
-
-  const activeConversation = conversations.find(
-    (conversation) => conversation.id === activeConversationId,
-  )
-
-  // Check authentication on mount
-  useEffect(() => {
-    const token = localStorage.getItem('authToken')
-    const savedUser = localStorage.getItem('user')
-    
-    if (token && savedUser) {
-      try {
-        setUser(JSON.parse(savedUser))
-        setIsAuthenticated(true)
-        loadConversations()
-      } catch (err) {
-        console.error('Failed to restore session:', err)
-        localStorage.removeItem('authToken')
-        localStorage.removeItem('user')
-        setIsLoading(false)
-      }
-    } else {
-      setIsLoading(false)
-    }
-  }, [])
-
-  function handleLoginSuccess(userData) {
-    setUser(userData)
-    setIsAuthenticated(true)
-    loadConversations()
-  }
-
-  function handleLogout() {
-    localStorage.removeItem('authToken')
-    localStorage.removeItem('user')
-    setIsAuthenticated(false)
-    setUser(null)
-    setConversations([])
-    setActiveConversationId(null)
-  }
-
-  async function loadConversations() {
-    try {
-      setIsLoading(true)
-      setError(null)
-      const response = await getConversations()
-      if (response.success && response.data) {
-        const formattedConversations = response.data.map((conv) => ({
-          id: conv.id,
-          title: conv.title,
-          messages: [],
-          updatedAt: new Date(conv.updated_at).getTime(),
-        }))
-        setConversations(formattedConversations)
-        if (formattedConversations.length > 0) {
-          setActiveConversationId(formattedConversations[0].id)
-          // Load messages for first conversation
-          await loadConversationMessages(formattedConversations[0].id)
-        }
-      }
-    } catch (err) {
-      console.error('Failed to load conversations:', err)
-      setError('Gagal memuat percakapan. Pastikan server berjalan di http://localhost:5000')
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  async function loadConversationMessages(conversationId) {
-    try {
-      const response = await getConversationMessages(conversationId)
-      const formattedMessages = response.data.map((msg) => ({
-        id: msg.id,
-        role: msg.role,
-        content: msg.content,
-        sources: msg.sources
-          ? typeof msg.sources === 'string'
-            ? JSON.parse(msg.sources)
-            : msg.sources
-          : [],
-      }))
-      setConversations((currentConversations) =>
-        currentConversations.map((conversation) =>
-          conversation.id === conversationId
-            ? { ...conversation, messages: formattedMessages }
-            : conversation,
-        ),
-      )
-    } catch (err) {
-      console.error('Failed to load conversation messages:', err)
-      setError(err.message || 'Gagal memuat pesan percakapan')
-    }
-  }
-
-  async function handleSendMessage(content) {
-    if (!activeConversationId) return
-
-    try {
-      setError(null)
-      const userMessage = {
-        id: crypto.randomUUID(),
-        role: 'user',
-        content,
-      }
-
-      // Add user message to UI
-      setConversations((currentConversations) =>
-        currentConversations.map((conversation) => {
-          if (conversation.id !== activeConversationId) {
-            return conversation
-          }
-          return {
-            ...conversation,
-            title:
-              conversation.messages.length === 0
-                ? content.slice(0, 36) + (content.length > 36 ? '...' : '')
-                : conversation.title,
-            messages: [...conversation.messages, userMessage],
-            updatedAt: Date.now(),
-          }
-        }),
-      )
-
-      // Send to backend
-      setIsTyping(true)
-      const response = await sendMessage(content, activeConversationId)
-
-      if (response.success) {
-    const assistantMessage = {
-  id: crypto.randomUUID(),
-  role: 'assistant',
-  content: response.reply,
-  sources: response.sources || [],
-  usage: response.usage || null,
+function Banner({ tone = 'danger', children }) {
+  return (
+    <div
+      role="status"
+      className={`mx-auto mt-3 w-[calc(100%-1.5rem)] max-w-3xl rounded-xl border px-4 py-2.5 text-sm leading-relaxed sm:w-[calc(100%-3rem)] ${
+        tone === 'danger' ? 'border-danger/30 bg-danger-soft' : 'border-line bg-surface text-soft'
+      }`}
+    >
+      {children}
+    </div>
+  );
 }
 
-        setConversations((currentConversations) =>
-          currentConversations.map((conversation) => {
-            if (conversation.id !== activeConversationId) {
-              return conversation
-            }
-            return {
-              ...conversation,
-              messages: [...conversation.messages, assistantMessage],
-              updatedAt: Date.now(),
-            }
-          }),
-        )
-      }
-    } catch (err) {
-      console.error('Failed to send message:', err)
-      setError(err.message || 'Gagal mengirim pesan')
-    } finally {
-      setIsTyping(false)
-    }
-  }
+export default function App() {
+  const chat = useChat();
+  const { theme, toggle } = useTheme();
+  const [draft, setDraft] = useState('');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [health, setHealth] = useState(null);
+  const scrollRef = useRef(null);
+  const stickRef = useRef(true);
 
-  async function handleNewConversation() {
-    try {
-      setError(null)
-      const response = await createConversationAPI('Percakapan Baru')
-      if (response.success) {
-        const newConversation = {
-          id: response.conversation_id,
-          title: response.title,
-          messages: [],
-          updatedAt: Date.now(),
-        }
-        setConversations((currentConversations) => [
-          newConversation,
-          ...currentConversations,
-        ])
-        setActiveConversationId(newConversation.id)
-        setIsSidebarOpen(false)
-      }
-    } catch (err) {
-      console.error('Failed to create conversation:', err)
-      setError('Gagal membuat percakapan baru')
-    }
-  }
+  useEffect(() => {
+    let cancelled = false;
+    getHealth()
+      .then((data) => !cancelled && setHealth(data))
+      .catch(() => !cancelled && setHealth({ ok: false, llm: { configured: false } }));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-  function handleSelectConversation(conversationId) {
-    setActiveConversationId(conversationId)
-    setError(null)
-    setIsSidebarOpen(false)
-    loadConversationMessages(conversationId)
-  }
+  useEffect(() => {
+    const onKey = (event) => event.key === 'Escape' && setSidebarOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
-  async function handleDeleteConversation(conversationId) {
-    const conversation = conversations.find((item) => item.id === conversationId)
-    if (!conversation) return
+  useLayoutEffect(() => {
+    const element = scrollRef.current;
+    if (element && stickRef.current) element.scrollTop = element.scrollHeight;
+  }, [chat.messages]);
 
-    const confirmed = window.confirm(
-      `Hapus percakapan "${conversation.title}"? Riwayat ini tidak dapat dipulihkan.`,
-    )
-    if (!confirmed) return
+  const onScroll = () => {
+    const element = scrollRef.current;
+    stickRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 80;
+  };
 
-    try {
-      setError(null)
-      setDeletingConversationId(conversationId)
-      await deleteConversationAPI(conversationId)
+  const { send, newChat, selectConversation, removeConversation } = chat;
 
-      const remainingConversations = conversations.filter(
-        (item) => item.id !== conversationId,
-      )
-      setConversations(remainingConversations)
+  const submit = useCallback(
+    (text, options) => {
+      stickRef.current = true;
+      setDraft('');
+      send(text, options);
+    },
+    [send],
+  );
 
-      if (activeConversationId === conversationId) {
-        const nextConversation = remainingConversations[0]
-        setActiveConversationId(nextConversation?.id ?? null)
-        if (nextConversation) {
-          await loadConversationMessages(nextConversation.id)
-        }
-      }
-    } catch (err) {
-      console.error('Failed to delete conversation:', err)
-      setError(err.message || 'Gagal menghapus percakapan')
-    } finally {
-      setDeletingConversationId(null)
-    }
-  }
+  const startNew = () => {
+    newChat();
+    setDraft('');
+    setSidebarOpen(false);
+  };
 
-  if (isLoading) {
-    return (
-      <Layout sidebar={<Sidebar conversations={[]} activeConversationId={null} isOpen={false} onClose={() => {}} onNewConversation={() => {}} onSelectConversation={() => {}} />}>
-        <div className="flex min-h-screen items-center justify-center bg-slate-50">
-          <div className="text-center">
-            <div className="inline-flex size-12 animate-spin rounded-full border-4 border-slate-300 border-t-sky-700"></div>
-            <p className="mt-4 text-slate-600">Memuat...</p>
-          </div>
-        </div>
-      </Layout>
-    )
-  }
+  const select = (id) => {
+    stickRef.current = true;
+    setSidebarOpen(false);
+    if (id !== chat.activeId) selectConversation(id);
+  };
 
-  if (!isAuthenticated) {
-    return <FirebaseLoginPage onLoginSuccess={handleLoginSuccess} />
-  }
+  const remove = (conversation) => {
+    if (window.confirm(`Hapus percakapan "${conversation.title}"?`)) removeConversation(conversation.id);
+  };
+
+  const lastUserMessage = chat.messages.findLast((message) => message.role === 'user');
+  const retry = useCallback(() => lastUserMessage && send(lastUserMessage.content, { retry: true }), [lastUserMessage, send]);
+
+  const title = chat.conversations.find((item) => item.id === chat.activeId)?.title;
+  const streaming = chat.status === 'streaming';
+  const isEmpty = chat.messages.length === 0 && chat.status === 'idle' && !chat.loadError;
 
   return (
-    <Layout
-      sidebar={
-        <Sidebar
-          conversations={conversations}
-          activeConversationId={activeConversationId}
-          isOpen={isSidebarOpen}
-          onClose={() => setIsSidebarOpen(false)}
-          onNewConversation={handleNewConversation}
-          onSelectConversation={handleSelectConversation}
-          onDeleteConversation={handleDeleteConversation}
-          deletingConversationId={deletingConversationId}
-          user={user}
-          onLogout={handleLogout}
-        />
-      }
-    >
-      <ChatWindow
-        messages={activeConversation?.messages ?? []}
-        onSendMessage={handleSendMessage}
-        isSidebarOpen={isSidebarOpen}
-        onToggleSidebar={() => setIsSidebarOpen((isOpen) => !isOpen)}
-        isTyping={isTyping}
-        error={error}
+    <div className="flex h-dvh overflow-hidden bg-canvas text-ink">
+      <Sidebar
+        conversations={chat.conversations}
+        activeId={chat.activeId}
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        onNew={startNew}
+        onSelect={select}
+        onDelete={remove}
+        theme={theme}
+        onToggleTheme={toggle}
+        health={health}
       />
-    </Layout>
-  )
-}
 
-export default App
+      <main className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 shrink-0 items-center gap-1 border-b border-line px-2 sm:px-4 md:border-transparent">
+          <IconButton label="Buka menu" className="md:hidden" onClick={() => setSidebarOpen(true)}>
+            <Menu className="size-[1.125rem]" />
+          </IconButton>
+          <h1 className="min-w-0 flex-1 truncate px-2 text-sm font-medium text-soft">
+            {title ?? 'Percakapan baru'}
+          </h1>
+          <IconButton label="Percakapan baru" className="md:hidden" onClick={startNew}>
+            <Plus className="size-[1.125rem]" />
+          </IconButton>
+          <IconButton
+            label={theme === 'dark' ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'}
+            className="md:hidden"
+            onClick={toggle}
+          >
+            {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
+          </IconButton>
+        </header>
+
+        {health && !health.ok && (
+          <Banner>Server atau database tidak terjangkau. Pastikan backend dan MySQL sedang berjalan.</Banner>
+        )}
+        {health?.ok && !health.llm.configured && (
+          <Banner>
+            LLM belum dikonfigurasi. Isi <code className="font-mono text-[0.8125rem]">LLM_API_KEY</code> di berkas{' '}
+            <code className="font-mono text-[0.8125rem]">.env</code> lalu jalankan ulang server.
+          </Banner>
+        )}
+        {health?.ok && health.knowledgeChunks === 0 && (
+          <Banner>
+            Basis pengetahuan masih kosong. Jalankan{' '}
+            <code className="font-mono text-[0.8125rem]">npm run ingest</code>.
+          </Banner>
+        )}
+        {chat.loadError && <Banner>{chat.loadError}</Banner>}
+
+        <div ref={scrollRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto">
+          {isEmpty ? (
+            <EmptyState onPick={(text) => submit(text)} />
+          ) : (
+            <div className="mx-auto w-full max-w-3xl space-y-7 px-4 pt-6 pb-10 sm:px-6" aria-live="polite">
+              {chat.status === 'loading' && <p className="text-sm text-faint">Memuat percakapan…</p>}
+              {chat.messages.map((message, index) => (
+                <Message
+                  key={message.id}
+                  message={message}
+                  onRetry={message.error && index === chat.messages.length - 1 && !streaming ? retry : undefined}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <Composer
+          value={draft}
+          onChange={setDraft}
+          onSubmit={(text) => submit(text)}
+          onStop={chat.stop}
+          streaming={streaming}
+          disabled={chat.status === 'loading'}
+          focusKey={chat.activeId ?? 'new'}
+        />
+      </main>
+    </div>
+  );
+}

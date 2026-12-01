@@ -1,17 +1,8 @@
-# Dependencies
 node_modules/
-
-# Environment variables
-.env
-.env.*
-!.env.example
-
-# Build
 dist/
-
-# Logs
+.env
+.env.local
 *.log
-
-# OS
 .DS_Store
-Thumbs.db
+server/.cache/
+coverage/

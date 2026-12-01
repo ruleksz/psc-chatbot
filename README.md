@@ -1,381 +1,209 @@
-## ⚠️ Important
+# Skie — Chatbot AI Esports (RAG)
 
-- Jangan commit `.env`
-- Jangan memasukkan API key ke frontend
-- Jangan langsung push ke `main`
-- Setiap fitur menggunakan branch sendiri
-- Selalu pull `develop` sebelum mulai bekerja
-- Semua fitur harus melalui review sebelum masuk `main`
+Chatbot tanya jawab seputar dunia esports. Jawaban disusun dengan **RAG (Retrieval-Augmented Generation)**: pertanyaan dicocokkan dengan basis pengetahuan esports yang tersimpan di MySQL, lalu potongan paling relevan dikirim ke LLM sebagai konteks. Setiap jawaban menampilkan sumber yang dipakai.
 
----
+| Bagian | Teknologi |
+| --- | --- |
+| Frontend | React 19, Vite, Tailwind CSS 4 |
+| Backend | Express 5, streaming lewat Server-Sent Events |
+| Database | MySQL 8 (dokumen, potongan + embedding, percakapan, pesan) |
+| Embedding | Lokal di server (`Xenova/multilingual-e5-small`), tanpa API key |
+| LLM | Gemini (bawaan), OpenAI, Groq, atau endpoint lain yang kompatibel dengan OpenAI |
 
-# 🤖 PSC Chatbot
+## Menjalankan
 
-Web-based chatbot built with **React + Vite**.
+Butuh Node.js 20+ dan MySQL 8 (atau Docker untuk menjalankan MySQL dari `docker-compose.yml`).
 
-PSC Chatbot adalah aplikasi chatbot berbasis web yang memungkinkan pengguna melakukan percakapan dengan chatbot melalui interface yang sederhana dan responsive.
-
----
-
-## 👥 Team
-
-| Member        | Role                    |
-| ------------- | ----------------------- |
-| **rulekz**    | Project Lead & Backend  |
-| **Yatama1**   | Frontend Developer      |
-| **Blazee667** | Chatbot Logic & Testing |
-
----
-
-## 🛠️ Tech Stack
-
-- React
-- Vite
-- JavaScript
-- Node.js
-- Express.js
-- PostgreSQL
-- AI API
-
-> Backend digunakan untuk mengamankan API key dan menghubungkan frontend dengan AI API.
-
----
-
-## 📁 Project Structure
-
-```text
-psc-chatbot/
-│
-├── client/                         # FRONTEND
-│   │
-│   ├── public/
-│   │   └── assets/
-│   │       ├── logo.png
-│   │       └── favicon.png
-│   │
-│   ├── src/
-│   │   │
-│   │   ├── assets/
-│   │   │   ├── images/
-│   │   │   └── icons/
-│   │   │
-│   │   ├── components/
-│   │   │   ├── Chat/
-│   │   │   │   ├── ChatWindow.jsx
-│   │   │   │   ├── ChatMessage.jsx
-│   │   │   │   ├── ChatInput.jsx
-│   │   │   │   ├── ChatHeader.jsx
-│   │   │   │   └── TypingIndicator.jsx
-│   │   │   │
-│   │   │   ├── Sidebar/
-│   │   │   │   ├── Sidebar.jsx
-│   │   │   │   ├── ConversationItem.jsx
-│   │   │   │   └── NewChatButton.jsx
-│   │   │   │
-│   │   │   ├── Common/
-│   │   │   │   ├── Button.jsx
-│   │   │   │   ├── Modal.jsx
-│   │   │   │   ├── Loading.jsx
-│   │   │   │   └── ErrorMessage.jsx
-│   │   │   │
-│   │   │   └── Layout/
-│   │   │       ├── Navbar.jsx
-│   │   │       └── Layout.jsx
-│   │   │
-│   │   ├── pages/
-│   │   │   ├── Chat.jsx
-│   │   │   ├── Login.jsx
-│   │   │   └── NotFound.jsx
-│   │   │
-│   │   ├── services/
-│   │   │   ├── api.js
-│   │   │   ├── chatService.js
-│   │   │   └── conversationService.js
-│   │   │
-│   │   ├── hooks/
-│   │   │   ├── useChat.js
-│   │   │   └── useConversation.js
-│   │   │
-│   │   ├── context/
-│   │   │   └── ChatContext.jsx
-│   │   │
-│   │   ├── utils/
-│   │   │   ├── formatMessage.js
-│   │   │   └── formatDate.js
-│   │   │
-│   │   ├── constants/
-│   │   │   └── config.js
-│   │   │
-│   │   ├── App.jsx
-│   │   ├── main.jsx
-│   │   └── index.css
-│   │
-│   ├── .env
-│   ├── .env.example
-│   ├── index.html
-│   ├── package.json
-│   └── vite.config.js
-│
-│
-├── service/                      # BACKEND
-│   │
-│   ├── src/
-│   │   │
-│   │   ├── routes/
-│   │   │   ├── chat.routes.js
-│   │   │   ├── conversation.routes.js
-│   │   │   └── index.js
-│   │   │
-│   │   ├── controllers/
-│   │   │   ├── chat.controller.js
-│   │   │   └── conversation.controller.js
-│   │   │
-│   │   ├── services/
-│   │   │   ├── ai.service.js
-│   │   │   ├── chat.service.js
-│   │   │   └── conversation.service.js
-│   │   │
-│   │   ├── config/
-│   │   │   ├── database.js
-│   │   │   └── env.js
-│   │   │
-│   │   ├── middleware/
-│   │   │   ├── error.middleware.js
-│   │   │   └── rateLimit.middleware.js
-│   │   │
-│   │   ├── utils/
-│   │   │   └── response.js
-│   │   │
-│   │   ├── app.js
-│   │   └── server.js
-│   │
-│   ├── .env
-│   ├── .env.example
-│   └── package.json
-│
-│
-├── .gitignore
-├── README.md
-└── package.json
-```
-
----
-
-## 🔄 Project Flow
-
-```text
-User
- ↓
-Frontend (React + Vite)
- ↓
-Backend (Express)
- ↓
-AI API
- ↓
-Backend
- ↓
-Frontend
- ↓
-User
-```
-
----
-
-## 🚀 How to Run
-
-### Prerequisites
-- Node.js v20+
-- MySQL/MariaDB running locally
-- Gemini API Key (dari https://aistudio.google.com/apikey)
-
-### Quick Start (Recommended)
-
-#### Option 1: Using Batch Script (Windows)
 ```bash
-# Dari root folder project
-start-all.bat
-```
-Script ini akan otomatis membuka 2 terminal untuk backend dan frontend.
-
-#### Option 2: Manual Setup - Separate Terminals
-
-**Terminal 1 - Backend:**
-```bash
-cd service
+cp .env.example .env      # lalu isi LLM_API_KEY
 npm install
-npm run dev
-```
-Backend akan berjalan di: `http://localhost:5000`
-
-**Terminal 2 - Frontend:**
-```bash
-cd client
-npm install
-npm run dev
-```
-Frontend akan berjalan di: `http://localhost:5173`
-
-### Configuration
-
-#### 1. Setup Backend (.env)
-```bash
-cd service
-cp .env.example .env
+npm run db:up             # MySQL lewat Docker; lewati jika memakai MySQL sendiri
+npm run ingest            # membuat tabel + memasukkan basis pengetahuan
+npm run dev               # server di :3001, antarmuka di http://localhost:5173
 ```
 
-Edit `service/.env`:
-```env
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=root
-DB_PASSWORD=your_mysql_password
-DB_NAME=psc_chatbot
+`npm run ingest` pertama kali mengunduh model embedding (±120 MB) ke `server/.cache`.
 
-PORT=5000
-GEMINI_API_KEY=your_gemini_api_key
-GEMINI_MODEL=gemini-2.5-flash
+Untuk produksi: `npm run build && npm start`, lalu buka `http://localhost:3001` (Express ikut menyajikan hasil build frontend).
 
-TAVILY_API_KEY=your_tavily_api_key
-OFFICIAL_SOURCE_MAX_RESULTS=5
-REQUIRE_OFFICIAL_SOURCES=false
-```
+Jika memakai MySQL sendiri, buat database dan pengguna sesuai nilai `DB_*` di `.env`. Tabel dibuat otomatis oleh `npm run migrate` / `npm run ingest`.
 
-Gemini digunakan untuk klasifikasi topik dan membuat jawaban. Tavily tetap digunakan
-untuk mencari sumber web resmi; isi `TAVILY_API_KEY` agar fitur pencarian sumber aktif.
-Kedua API key hanya disimpan di `service/.env`, bukan di frontend.
+## Mengganti penyedia LLM
 
-#### 2. Setup Frontend (.env)
-```bash
-cd client
-cp .env.example .env
-```
+Atur di `.env`, lalu jalankan ulang server. Tidak perlu ingest ulang karena embedding tidak bergantung pada LLM.
 
-Edit `client/.env`:
-```env
-VITE_API_URL=http://localhost:5000/api
-```
+| `LLM_PROVIDER` | Yang wajib diisi | Catatan |
+| --- | --- | --- |
+| `gemini` (bawaan) | `LLM_API_KEY` | `LLM_MODEL` opsional untuk mengganti model bawaan |
+| `openai` | `LLM_API_KEY`, `LLM_MODEL` | |
+| `groq` | `LLM_API_KEY`, `LLM_MODEL` | |
+| `custom` | `LLM_BASE_URL`, `LLM_MODEL` | Endpoint apa pun yang kompatibel dengan OpenAI Chat Completions, misalnya Ollama (`http://localhost:11434/v1`) |
 
-#### 3. Setup Database
-```bash
-# Import SQL file ke MySQL
-mysql -u root -p psc_chatbot < service/src/database/psc_chatbot.sql
+## Menambah atau mengubah pengetahuan
 
-# Insert demo user (opsional)
-mysql -u root -p psc_chatbot -e "INSERT INTO users (username, email, password_hash) VALUES ('demo', 'demo@example.com', 'demo_password');"
-```
-
-### Access Application
-
-Buka browser: `http://localhost:5173`
-
----
-
-## 📚 Documentation
-
-Untuk informasi lengkap tentang integrasi, lihat:
-- [INTEGRATION_GUIDE.md](./INTEGRATION_GUIDE.md) - Setup lengkap dan troubleshooting
-- [INTEGRATION_CHECKLIST.md](./INTEGRATION_CHECKLIST.md) - Checklist dan progress tracking
-
----
-
-## 🌿 Git Workflow
-
-Jangan langsung mengerjakan fitur di `main`.
-
-Gunakan:
-
-```text
-main
- ↓
-develop
- ↓
-feature/*
-```
-
-Contoh:
+Basis pengetahuan adalah berkas Markdown di `server/knowledge/`. Tambah atau sunting berkas, lalu:
 
 ```bash
-git checkout develop
-git pull origin develop
-
-git checkout -b feature/frontend
-git checkout -b feature/backend
-git checkout -b feature/chatbot
+npm run ingest            # hanya berkas yang berubah yang diproses ulang
+npm run ingest -- --force # paksa proses ulang semuanya
 ```
 
-Setelah selesai:
+Satu berkas = satu dokumen; judul diambil dari heading `#` pertama dan tiap bagian `##`/`###` menjadi potongan tersendiri. Isi bawaan adalah pengetahuan awal — hasil turnamen dan roster terbaru perlu diperbarui sendiri.
 
-```bash
-git add .
-git commit -m "feat: add chat interface"
-git push origin feature/chatbot
+Jika mengganti `EMBEDDING_MODEL` atau `EMBEDDING_PROVIDER`, jalankan `npm run ingest -- --force` dan sesuaikan `RAG_MIN_SCORE` (nilai bawaan 0.81 dikalibrasi untuk model bawaan).
+
+## Arsitektur
+
+```mermaid
+flowchart TB
+    subgraph Client["🖥️ Client (React + Vite)"]
+        UI["App.jsx\nSidebar · Composer · Message"]
+        Hooks["useChat · useTheme"]
+        API["lib/api.js\nHTTP + SSE"]
+        UI --> Hooks --> API
+    end
+
+    subgraph Server["⚙️ Server (Express 5)"]
+        Routes["Routes\n/api/chat · /api/conversations · /api/health"]
+        subgraph RAG["RAG Pipeline"]
+            Rewrite["Prompt Rewriter\n(pertanyaan lanjutan → mandiri)"]
+            Retriever["Retriever\n(Hybrid Search)"]
+            Embedder["Embedder\n(multilingual-e5-small)"]
+            Chunker["Chunker\n(Markdown → potongan)"]
+            Similarity["Similarity\n(Cosine + RRF)"]
+            PromptBuilder["Prompt Builder\n(konteks + system prompt)"]
+        end
+        LLM["LLM Client\n(OpenAI-compatible API)"]
+        DB["Repository\n(MySQL queries)"]
+    end
+
+    subgraph External["☁️ Layanan Eksternal"]
+        LLMProvider["LLM Provider\nGemini / OpenAI / Groq / Custom"]
+    end
+
+    subgraph Storage["🗄️ MySQL 8"]
+        Documents["documents\n(source, hash, model)"]
+        Chunks["chunks\n(content, embedding, FULLTEXT)"]
+        Conversations["conversations\n(client_id, title)"]
+        Messages["messages\n(role, content, sources)"]
+    end
+
+    subgraph Knowledge["📚 Knowledge Base"]
+        MD["server/knowledge/*.md\n(Markdown esports)"]
+    end
+
+    API -- "POST /api/chat\n(SSE stream)" --> Routes
+    API -- "GET/DELETE\n/api/conversations" --> Routes
+
+    Routes --> Rewrite
+    Rewrite --> LLM
+    Routes --> Retriever
+    Retriever --> Embedder
+    Retriever --> Similarity
+    Retriever --> DB
+    Routes --> PromptBuilder
+    PromptBuilder --> LLM
+
+    LLM -- "Chat Completions\n(streaming)" --> LLMProvider
+
+    DB --> Documents
+    DB --> Chunks
+    DB --> Conversations
+    DB --> Messages
+
+    MD -- "npm run ingest" --> Chunker
+    Chunker --> Embedder
+    Embedder --> DB
+
+    style Client fill:#dbeafe,stroke:#3b82f6,color:#1e3a5f
+    style Server fill:#fef3c7,stroke:#f59e0b,color:#78350f
+    style RAG fill:#fde68a,stroke:#d97706,color:#78350f
+    style External fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+    style Storage fill:#d1fae5,stroke:#10b981,color:#064e3b
+    style Knowledge fill:#fce7f3,stroke:#ec4899,color:#831843
 ```
 
-Kemudian buat **Pull Request** ke `develop`.
+### Alur Data
 
----
+```mermaid
+sequenceDiagram
+    participant U as 👤 Pengguna
+    participant C as 🖥️ Client
+    participant S as ⚙️ Server
+    participant R as 🔍 Retriever
+    participant E as 🧮 Embedder
+    participant DB as 🗄️ MySQL
+    participant LLM as ☁️ LLM
 
-## 📌 Task Flow
+    U->>C: Ketik pertanyaan
+    C->>S: POST /api/chat (SSE)
+    S->>DB: Ambil riwayat percakapan
 
-Gunakan GitHub Projects:
+    alt Pertanyaan lanjutan
+        S->>LLM: Tulis ulang jadi pertanyaan mandiri
+        LLM-->>S: Pertanyaan mandiri
+    end
 
-```text
-Backlog
-   ↓
-Ready
-   ↓
-In Progress
-   ↓
-In Review
-   ↓
-Done
+    S->>E: Embed pertanyaan
+    E-->>S: Query vector
+    S->>DB: FULLTEXT keyword search
+    S->>R: Hybrid search (Cosine + RRF)
+    R-->>S: Top-K potongan relevan
+
+    S-->>C: SSE event: meta (sources)
+    S->>LLM: Stream chat (konteks + pertanyaan)
+
+    loop Setiap token
+        LLM-->>S: Token
+        S-->>C: SSE event: token
+        C-->>U: Render Markdown real-time
+    end
+
+    S->>DB: Simpan jawaban + sumber
+    S-->>C: SSE event: done
 ```
 
----
+### Alur Ingest
 
-## 🎯 Main Features
+```mermaid
+flowchart LR
+    A["📄 Markdown\n(server/knowledge/)"] --> B["✂️ Chunker\n(pecah per heading)"]
+    B --> C["🧮 Embedder\n(multilingual-e5-small)"]
+    C --> D["🗄️ MySQL\n(documents + chunks)"]
 
-- [ ] Chat dengan chatbot
-- [ ] Chat history
-- [ ] New conversation
-- [ ] AI integration
-- [ ] Responsive interface
-- [ ] Error handling
-- [ ] Loading state
+    style A fill:#fce7f3,stroke:#ec4899,color:#831843
+    style B fill:#fef3c7,stroke:#f59e0b,color:#78350f
+    style C fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+    style D fill:#d1fae5,stroke:#10b981,color:#064e3b
+```
 
----
+## Cara kerja
 
-## 📅 Roadmap
+1. **Ingest** — Markdown dipecah per heading (maks. ±1200 karakter), tiap potongan di-embed, lalu disimpan di tabel `chunks` (embedding sebagai JSON, isi diindeks FULLTEXT).
+2. **Retrieval** — pertanyaan di-embed dan dibandingkan dengan semua potongan memakai kemiripan kosinus; hasilnya digabung dengan pencarian kata kunci FULLTEXT MySQL (Reciprocal Rank Fusion). Potongan di bawah `RAG_MIN_SCORE` dibuang.
+3. **Generation** — `RAG_TOP_K` potongan teratas disisipkan ke prompt. Model diminta menjawab hanya dari konteks, mencantumkan penanda sumber `[n]`, dan menolak pertanyaan di luar esports. Pertanyaan lanjutan ditulis ulang dulu menjadi pertanyaan mandiri agar pencarian tetap akurat.
+4. **Riwayat** — percakapan disimpan di MySQL dan dipisahkan per browser lewat UUID di header `X-Client-Id` (tanpa login).
 
-### Phase 1 — Setup
+## API
 
-- [ ] Setup repository
-- [ ] Setup React + Vite
-- [ ] Setup backend
-- [ ] Setup project structure
+| Metode | Path | Keterangan |
+| --- | --- | --- |
+| `GET` | `/api/health` | Status database, jumlah potongan, dan konfigurasi LLM |
+| `POST` | `/api/chat` | Body `{ message, conversationId? }`; respons SSE: `meta`, `token`, `error`, `done` |
+| `GET` | `/api/conversations` | Daftar percakapan milik klien |
+| `GET` | `/api/conversations/:id` | Percakapan beserta pesannya |
+| `DELETE` | `/api/conversations/:id` | Hapus percakapan |
 
-### Phase 2 — Chat
+Semua endpoint selain `/api/health` memerlukan header `X-Client-Id` berisi UUID.
 
-- [ ] Chat interface
-- [ ] Send message
-- [ ] Receive response
-- [ ] Connect frontend & backend
+## Skrip
 
-### Phase 3 — AI
-
-- [ ] AI API integration
-- [ ] Prompt
-- [ ] Error handling
-
-### Phase 4 — Final
-
-- [ ] Testing
-- [ ] Bug fixing
-- [ ] Responsive design
-- [ ] Deployment
-
----
-
-## 🚧 Status
-
-**In Development**
+| Perintah | Fungsi |
+| --- | --- |
+| `npm run dev` | Server + antarmuka dengan hot reload |
+| `npm run build` / `npm start` | Build frontend / jalankan server produksi |
+| `npm run db:up` / `npm run db:down` | Nyalakan / matikan MySQL Docker |
+| `npm run migrate` | Buat tabel |
+| `npm run ingest` | Masukkan basis pengetahuan |
+| `npm test` | Uji backend (tanpa database maupun LLM) |
+| `npm run lint` | ESLint untuk frontend |
