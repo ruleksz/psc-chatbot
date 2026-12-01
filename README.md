@@ -1,14 +1,14 @@
-# Skie — Chatbot AI Esports (RAG)
+# PSC-Chatbot — Chatbot AI Esports (RAG)
 
 Chatbot tanya jawab seputar dunia esports. Jawaban disusun dengan **RAG (Retrieval-Augmented Generation)**: pertanyaan dicocokkan dengan basis pengetahuan esports yang tersimpan di MySQL, lalu potongan paling relevan dikirim ke LLM sebagai konteks. Setiap jawaban menampilkan sumber yang dipakai.
 
-| Bagian | Teknologi |
-| --- | --- |
-| Frontend | React 19, Vite, Tailwind CSS 4 |
-| Backend | Express 5, streaming lewat Server-Sent Events |
-| Database | MySQL 8 (dokumen, potongan + embedding, percakapan, pesan) |
-| Embedding | Lokal di server (`Xenova/multilingual-e5-small`), tanpa API key |
-| LLM | Gemini (bawaan), OpenAI, Groq, atau endpoint lain yang kompatibel dengan OpenAI |
+| Bagian    | Teknologi                                                                       |
+| --------- | ------------------------------------------------------------------------------- |
+| Frontend  | React 19, Vite, Tailwind CSS 4                                                  |
+| Backend   | Express 5, streaming lewat Server-Sent Events                                   |
+| Database  | MySQL 8 (dokumen, potongan + embedding, percakapan, pesan)                      |
+| Embedding | Lokal di server (`Xenova/multilingual-e5-small`), tanpa API key                 |
+| LLM       | Gemini (bawaan), OpenAI, Groq, atau endpoint lain yang kompatibel dengan OpenAI |
 
 ## Menjalankan
 
@@ -32,12 +32,12 @@ Jika memakai MySQL sendiri, buat database dan pengguna sesuai nilai `DB_*` di `.
 
 Atur di `.env`, lalu jalankan ulang server. Tidak perlu ingest ulang karena embedding tidak bergantung pada LLM.
 
-| `LLM_PROVIDER` | Yang wajib diisi | Catatan |
-| --- | --- | --- |
-| `gemini` (bawaan) | `LLM_API_KEY` | `LLM_MODEL` opsional untuk mengganti model bawaan |
-| `openai` | `LLM_API_KEY`, `LLM_MODEL` | |
-| `groq` | `LLM_API_KEY`, `LLM_MODEL` | |
-| `custom` | `LLM_BASE_URL`, `LLM_MODEL` | Endpoint apa pun yang kompatibel dengan OpenAI Chat Completions, misalnya Ollama (`http://localhost:11434/v1`) |
+| `LLM_PROVIDER`    | Yang wajib diisi            | Catatan                                                                                                        |
+| ----------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `gemini` (bawaan) | `LLM_API_KEY`               | `LLM_MODEL` opsional untuk mengganti model bawaan                                                              |
+| `openai`          | `LLM_API_KEY`, `LLM_MODEL`  |                                                                                                                |
+| `groq`            | `LLM_API_KEY`, `LLM_MODEL`  |                                                                                                                |
+| `custom`          | `LLM_BASE_URL`, `LLM_MODEL` | Endpoint apa pun yang kompatibel dengan OpenAI Chat Completions, misalnya Ollama (`http://localhost:11434/v1`) |
 
 ## Menambah atau mengubah pengetahuan
 
@@ -186,24 +186,24 @@ flowchart LR
 
 ## API
 
-| Metode | Path | Keterangan |
-| --- | --- | --- |
-| `GET` | `/api/health` | Status database, jumlah potongan, dan konfigurasi LLM |
-| `POST` | `/api/chat` | Body `{ message, conversationId? }`; respons SSE: `meta`, `token`, `error`, `done` |
-| `GET` | `/api/conversations` | Daftar percakapan milik klien |
-| `GET` | `/api/conversations/:id` | Percakapan beserta pesannya |
-| `DELETE` | `/api/conversations/:id` | Hapus percakapan |
+| Metode   | Path                     | Keterangan                                                                         |
+| -------- | ------------------------ | ---------------------------------------------------------------------------------- |
+| `GET`    | `/api/health`            | Status database, jumlah potongan, dan konfigurasi LLM                              |
+| `POST`   | `/api/chat`              | Body `{ message, conversationId? }`; respons SSE: `meta`, `token`, `error`, `done` |
+| `GET`    | `/api/conversations`     | Daftar percakapan milik klien                                                      |
+| `GET`    | `/api/conversations/:id` | Percakapan beserta pesannya                                                        |
+| `DELETE` | `/api/conversations/:id` | Hapus percakapan                                                                   |
 
 Semua endpoint selain `/api/health` memerlukan header `X-Client-Id` berisi UUID.
 
 ## Skrip
 
-| Perintah | Fungsi |
-| --- | --- |
-| `npm run dev` | Server + antarmuka dengan hot reload |
-| `npm run build` / `npm start` | Build frontend / jalankan server produksi |
-| `npm run db:up` / `npm run db:down` | Nyalakan / matikan MySQL Docker |
-| `npm run migrate` | Buat tabel |
-| `npm run ingest` | Masukkan basis pengetahuan |
-| `npm test` | Uji backend (tanpa database maupun LLM) |
-| `npm run lint` | ESLint untuk frontend |
+| Perintah                            | Fungsi                                    |
+| ----------------------------------- | ----------------------------------------- |
+| `npm run dev`                       | Server + antarmuka dengan hot reload      |
+| `npm run build` / `npm start`       | Build frontend / jalankan server produksi |
+| `npm run db:up` / `npm run db:down` | Nyalakan / matikan MySQL Docker           |
+| `npm run migrate`                   | Buat tabel                                |
+| `npm run ingest`                    | Masukkan basis pengetahuan                |
+| `npm test`                          | Uji backend (tanpa database maupun LLM)   |
+| `npm run lint`                      | ESLint untuk frontend                     |

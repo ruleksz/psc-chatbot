@@ -19,7 +19,7 @@ export function EmptyState({ onPick }) {
           Tanya apa saja soal <span className="text-accent">esports</span>.
         </h1>
         <p className="mt-3 max-w-xl text-[0.9375rem] leading-relaxed text-soft">
-          Skie menjawab dari basis pengetahuan esports — game, turnamen, tim, istilah, dan karier — lalu
+          PSC-Chatbot menjawab dari basis pengetahuan esports — game, turnamen, tim, istilah, dan karier — lalu
           menunjukkan sumber yang dipakai untuk tiap jawaban.
         </p>
       </div>

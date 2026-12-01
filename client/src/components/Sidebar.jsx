@@ -51,7 +51,7 @@ export function Sidebar({
         <div className="flex items-center gap-2.5 px-4 pt-4 pb-3">
           <Logo />
           <div className="min-w-0 flex-1 leading-tight">
-            <p className="font-display text-[0.95rem] font-semibold tracking-tight">Skie</p>
+            <p className="font-display text-[0.95rem] font-semibold tracking-tight">PSC-Chatbot</p>
             <p className="text-xs text-faint">Asisten esports</p>
           </div>
           <IconButton label="Tutup menu" className="md:hidden" onClick={onClose}>
